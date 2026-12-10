@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     chunk_overlap_chars: int = 200
     rag_top_k: int = 5
 
+    # LLM pricing for cost tracking ($ per 1M tokens). 0 = free tier.
+    llm_input_price_per_mtok: float = 0.0
+    llm_output_price_per_mtok: float = 0.0
+
 
 @lru_cache
 def get_settings() -> Settings:

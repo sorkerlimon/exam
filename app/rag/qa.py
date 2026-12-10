@@ -8,6 +8,7 @@ from langsmith import traceable
 
 from app.core.config import get_settings
 from app.core.exceptions import ProviderNotConfiguredError, VisionLLMError
+from app.core.llm_cost import record_llm_usage
 from app.extraction.vision_llm import PROVIDERS, _get_client
 from app.rag.retriever import format_context, retrieve
 from app.rag.schemas import QAResult
@@ -57,6 +58,7 @@ def answer_question(question: str, top_k: int | None = None) -> QAResult:
         raise VisionLLMError(f"QA LLM call failed ({provider}/{model}): {exc}") from exc
 
     answer = response.choices[0].message.content or ""
+    record_llm_usage(model, getattr(response, "usage", None))
     citations = sorted({c.chunk.page_id for c in chunks})
 
     return QAResult(

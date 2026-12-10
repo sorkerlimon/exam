@@ -18,6 +18,7 @@ from langsmith.wrappers import wrap_openai
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import ProviderNotConfiguredError, VisionLLMError
+from app.core.llm_cost import record_llm_usage
 from app.extraction.schemas import ExtractedFields
 
 logger = logging.getLogger(__name__)
@@ -147,4 +148,5 @@ def extract_with_vision(
             getattr(usage, "prompt_tokens", "?"),
             getattr(usage, "completion_tokens", "?"),
         )
+        record_llm_usage(model, usage)
     return fields, model

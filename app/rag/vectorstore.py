@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import atexit
 import logging
 import uuid
 from functools import lru_cache
@@ -23,7 +24,11 @@ def _get_client() -> QdrantClient:
     settings = get_settings()
     path = Path(settings.qdrant_path)
     path.mkdir(parents=True, exist_ok=True)
-    return QdrantClient(path=str(path))
+    client = QdrantClient(path=str(path))
+    # close explicitly at exit — avoids __del__ firing during interpreter
+    # teardown (ImportError: sys.meta_path is None)
+    atexit.register(client.close)
+    return client
 
 
 def _point_id(chunk: Chunk) -> str:

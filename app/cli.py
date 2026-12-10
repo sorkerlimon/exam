@@ -91,6 +91,9 @@ def main() -> int:
     if getattr(args, "no_trace", False):
         os.environ["LANGSMITH_TRACING"] = "false"
 
+    from app.core.tracing import setup_tracing
+
+    setup_tracing()
     setup_logging()
     try:
         return args.func(args)
@@ -103,6 +106,9 @@ def main_extract() -> int:
     """Legacy entry: `extract <image>` directly (kept for the old script name)."""
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    from app.core.tracing import setup_tracing
+
+    setup_tracing()
     setup_logging()
     if len(sys.argv) < 2:
         print("usage: extract <image> [--pretty]", file=sys.stderr)
