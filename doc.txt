@@ -9,6 +9,10 @@ uv run extract images\page_0010.png --pretty
 uv run extract images\page_0013.png --pretty
 uv run extract images\page_0085.png --pretty
 
+
+# Put more page_*.png files in images\ first for a real test
+uv run exam ingest images --no-trace
+
 # 3. RAG query — traced this time (check LangSmith after)
 uv run exam query "বাঘ কেন ভয় পেয়েছিল?"
 

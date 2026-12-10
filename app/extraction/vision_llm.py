@@ -69,6 +69,38 @@ Rules:
 - Output ONLY a JSON object with these keys. No markdown, no commentary.
 """
 
+OCR_CORRECTION_PROMPT = """Correct this OCR text from an exam page.
+
+Rules:
+- Preserve Bengali/Bangla Unicode characters exactly where they are readable.
+- Do not translate the text.
+- Do not add, remove, or invent content.
+- Correct obvious OCR character errors using the surrounding context.
+- Preserve paragraph breaks and punctuation.
+- Return only the corrected text, with no markdown or commentary.
+
+OCR text:
+"""
+
+QUESTION_PAGE_PROMPT = """You are transcribing a Bengali textbook exercise page.
+Look at the image and reconstruct the page as clean plain text.
+
+Rules:
+- This is an exact transcription task, not a correction or answer-solving task.
+- Preserve every Bengali character exactly as printed; do not translate.
+- Preserve section numbers, Bengali item letters, headings, and question order.
+- Read words left-to-right in their visual order, including words in tables or columns.
+- Represent dotted answer lines as `................................`.
+- Keep word banks on one line separated by ` | `.
+- Some words in exercise 1 may be deliberately scrambled/anagrammed. Copy those
+  strings exactly as printed, even if they look incorrect or unfamiliar. Do not
+  rearrange, solve, normalize, or replace them.
+- If a character is unclear, use `□` rather than guessing a different word.
+- Do not include page decorations, borders, logos, page numbers, dates, or guesses
+  unless they are clearly readable printed text on the page.
+- Return ONLY a JSON object with one key: raw_text.
+"""
+
 
 def _get_client(provider: str, settings: Settings) -> tuple[OpenAI, str]:
     """Build an OpenAI-compatible client for the provider."""
@@ -154,3 +186,92 @@ def extract_with_vision(
         )
         record_llm_usage(model, usage)
     return fields, model
+
+
+def correct_ocr_text(
+    ocr_text: str,
+    provider: str | None = None,
+    model: str | None = None,
+    settings: Settings | None = None,
+) -> tuple[str, str]:
+    """Correct OCR text without sending the original image to a vision model."""
+    settings = settings or get_settings()
+    provider = provider or settings.vision_provider
+    client, default_model = _get_client(provider, settings)
+    model = model or default_model
+
+    try:
+        response = client.chat.completions.create(
+            model=model,
+            temperature=settings.vision_temperature,
+            messages=[
+                {
+                    "role": "user",
+                    "content": OCR_CORRECTION_PROMPT + ocr_text,
+                }
+            ],
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise VisionLLMError(f"{provider}/{model} text correction failed: {exc}") from exc
+
+    corrected = (response.choices[0].message.content or "").strip()
+    if not corrected:
+        raise VisionLLMError(f"{provider}/{model} returned empty corrected text")
+
+    usage = getattr(response, "usage", None)
+    if usage:
+        logger.info(
+            "text_llm usage: model=%s prompt_tokens=%s completion_tokens=%s",
+            model,
+            getattr(usage, "prompt_tokens", "?"),
+            getattr(usage, "completion_tokens", "?"),
+        )
+        record_llm_usage(model, usage)
+    return corrected, model
+
+
+def extract_question_page(
+    image_data_url: str,
+    provider: str | None = None,
+    model: str | None = None,
+    settings: Settings | None = None,
+) -> tuple[str, str]:
+    """Transcribe a question page from its image while preserving layout."""
+    settings = settings or get_settings()
+    provider = provider or settings.vision_provider
+    client, default_model = _get_client(provider, settings)
+    model = model or default_model
+
+    try:
+        response = client.chat.completions.create(
+            model=model,
+            temperature=settings.vision_temperature,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": QUESTION_PAGE_PROMPT},
+                        {"type": "image_url", "image_url": {"url": image_data_url}},
+                    ],
+                }
+            ],
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise VisionLLMError(f"{provider}/{model} question-page extraction failed: {exc}") from exc
+
+    content = response.choices[0].message.content or ""
+    data = _parse_json_response(content)
+    raw_text = data.get("raw_text")
+    if not isinstance(raw_text, str) or not raw_text.strip():
+        raise VisionLLMError(f"{provider}/{model} returned no question-page text")
+
+    usage = getattr(response, "usage", None)
+    if usage:
+        logger.info(
+            "question_page_vision usage: model=%s prompt_tokens=%s completion_tokens=%s",
+            model,
+            getattr(usage, "prompt_tokens", "?"),
+            getattr(usage, "completion_tokens", "?"),
+        )
+        record_llm_usage(model, usage)
+    return raw_text.strip(), model

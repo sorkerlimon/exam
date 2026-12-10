@@ -49,11 +49,20 @@ def normalize_for_ocr(gray: np.ndarray) -> np.ndarray:
     return cv2.normalize(gray, None, 0, 255, cv2.NORM_MINMAX)
 
 
-def encode_image_base64(image_path: str | Path, max_side: int = 2048) -> str:
-    """Encode image as JPEG base64 data URL for vision LLM payloads."""
-    pil = Image.open(image_path)
+def encode_image_base64(image_path: str | Path, max_side: int = 3072) -> str:
+    """Encode an image for vision while preserving PNG text detail."""
+    path = Path(image_path)
+    pil = Image.open(path)
     pil = ImageOps.exif_transpose(pil).convert("RGB")
-    pil.thumbnail((max_side, max_side))
+    if max(pil.size) > max_side:
+        pil.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+
+    # PNG avoids JPEG ringing around small Bengali glyphs and dotted lines.
+    output_format = "PNG" if path.suffix.lower() == ".png" else "JPEG"
+    mime_type = "image/png" if output_format == "PNG" else "image/jpeg"
     buf = io.BytesIO()
-    pil.save(buf, format="JPEG", quality=90)
-    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    if output_format == "PNG":
+        pil.save(buf, format=output_format, optimize=True)
+    else:
+        pil.save(buf, format=output_format, quality=95)
+    return f"data:{mime_type};base64," + base64.b64encode(buf.getvalue()).decode()

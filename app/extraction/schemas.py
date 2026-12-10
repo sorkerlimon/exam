@@ -7,7 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-ExtractionSource = Literal["ocr", "vision", "hybrid", "failed"]
+ExtractionSource = Literal["ocr", "text_llm", "vision", "hybrid", "failed"]
+PageType = Literal["answer_sheet", "question_page", "text_page", "unknown"]
 
 
 @dataclass
@@ -80,9 +81,14 @@ class ExtractionResult(BaseModel):
     """Final pipeline output."""
 
     source: ExtractionSource
+    page_type: PageType = "unknown"
+    page_type_confidence: float = 0.0
+    page_type_reasons: list[str] = Field(default_factory=list)
     fields: ExtractedFields
     ocr_text: str
     ocr_confidence: float
     vision_used: bool = False
     vision_model: str | None = None
+    text_llm_used: bool = False
+    text_llm_model: str | None = None
     warnings: list[str] = Field(default_factory=list)
