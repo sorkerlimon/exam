@@ -11,10 +11,13 @@ dependencies = [
     "pydantic-settings>=2",
     "pillow>=10",
     "opencv-python-headless>=4.10",
+    "qdrant-client>=1.20.0",
+    "fastembed>=0.9.1",
 ]
 
 [project.scripts]
-extract = "app.cli:main"
+exam = "app.cli:main"
+extract = "app.cli:main_extract"
 
 [build-system]
 requires = ["hatchling"]

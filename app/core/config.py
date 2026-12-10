@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     langchain_tracing_v2: bool = True
     langchain_project: str = "exam-ocr"
 
+    # RAG
+    qdrant_path: str = "data/qdrant"
+    qdrant_collection: str = "exam_pages"
+    embedding_model: str = "intfloat/multilingual-e5-large"
+    chunk_target_chars: int = 1500
+    chunk_overlap_chars: int = 200
+    rag_top_k: int = 5
+
 
 @lru_cache
 def get_settings() -> Settings:
