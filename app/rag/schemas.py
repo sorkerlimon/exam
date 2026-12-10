@@ -32,3 +32,6 @@ class QAResult(BaseModel):
     citations: list[str] = Field(default_factory=list)
     retrieved_chunks: list[RetrievedChunk] = Field(default_factory=list)
     model: str | None = None
+    intent: str | None = None
+    intent_confidence: float | None = None
+    cache_hit: bool = False

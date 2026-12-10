@@ -1,0 +1,15 @@
+cd D:\Exam
+
+# 1. unit tests
+uv run python -m pytest tests/ -q
+
+# 2. extraction (watch [1/4]→[4/4] prints)
+uv run extract images\page_0006.png --pretty
+uv run extract images\page_0010.png --pretty
+uv run extract images\page_0085.png --pretty
+
+# 3. RAG query — traced this time (check LangSmith after)
+uv run exam query "বাঘ কেন ভয় পেয়েছিল?"
+
+# 4. untraced version for comparison
+uv run exam query "খরগোশ কী brochures" --no-trace

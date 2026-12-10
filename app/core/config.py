@@ -44,6 +44,15 @@ class Settings(BaseSettings):
     llm_input_price_per_mtok: float = 0.0
     llm_output_price_per_mtok: float = 0.0
 
+    # Intent detection
+    intent_enabled: bool = True
+    intent_threshold: float = 0.55  # min cosine similarity to accept an intent
+
+    # Semantic cache
+    cache_enabled: bool = True
+    cache_threshold: float = 0.92  # min similarity to serve cached answer
+    cache_collection: str = "query_cache"
+
 
 @lru_cache
 def get_settings() -> Settings:
