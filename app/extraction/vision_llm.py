@@ -51,6 +51,8 @@ PROVIDERS: dict[str, ProviderConfig] = {
 
 EXTRACTION_PROMPT = """You are an exam answer-sheet parser. Look at this image and extract:
 
+- raw_text: transcribe all visible text exactly as written, including Bengali/Bangla text
+
 - roll_number: student roll/enrollment number (string or null)
 - student_name: full name as written (string or null)
 - marks_obtained: numeric marks obtained (number or null)
@@ -61,6 +63,8 @@ EXTRACTION_PROMPT = """You are an exam answer-sheet parser. Look at this image a
 - signature_present: true/false/null
 
 Rules:
+- Preserve Bengali Unicode characters exactly; do not translate Bengali text.
+- Do not replace Bengali characters with similar-looking English characters.
 - Transcribe handwriting exactly; if illegible use null.
 - Output ONLY a JSON object with these keys. No markdown, no commentary.
 """

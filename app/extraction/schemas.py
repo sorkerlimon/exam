@@ -48,6 +48,9 @@ class ExtractedFields(BaseModel):
     target this schema.
     """
 
+    # Full transcription is especially useful for Bengali/multilingual pages
+    # where structured field patterns may not match yet.
+    raw_text: str | None = None
     roll_number: str | None = None
     student_name: str | None = None
     marks_obtained: float | None = None
@@ -60,10 +63,11 @@ class ExtractedFields(BaseModel):
     def is_empty(self) -> bool:
         return not any(
             [
+                self.raw_text,
                 self.roll_number,
                 self.student_name,
-                self.marks_obtained,
-                self.total_marks,
+                self.marks_obtained is not None,
+                self.total_marks is not None,
                 self.date,
                 self.signature_present is not None,
                 self.mcq_answers,
