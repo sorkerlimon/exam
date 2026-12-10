@@ -1,0 +1,28 @@
+# NeMo Guardrails config — passthrough mode: input/output rails still run,
+# but response generation is delegated to our RAG pipeline via
+# LLMRails.passthrough_fn (see app/guardrails/chat.py).
+#
+# Main model = Groq (OpenAI-compatible). api_key_env_var reads
+# GROQ_API_KEY from the process environment (exported by
+# app.core.tracing.setup_tracing from .env settings).
+
+passthrough: true
+
+models:
+  - type: main
+    engine: openai
+    model: qwen/qwen3.8-27b
+    api_key_env_var: GROQ_API_KEY
+    parameters:
+      base_url: https://api.groq.com/openai/v1
+      temperature: 0.0
+
+rails:
+  input:
+    flows:
+      - self check input
+  output:
+    flows:
+      - self check output
+
+prompts: []

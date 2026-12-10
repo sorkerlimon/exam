@@ -14,8 +14,23 @@ from app.core.config import get_settings
 
 
 def setup_tracing() -> None:
-    """Configure LangSmith env vars from application settings."""
+    """Configure LangSmith env vars + export provider API keys to os.environ.
+
+    NeMo Guardrails and other integrations read keys from the process
+    environment, so we export them here once at startup.
+    """
     settings = get_settings()
+
+    # export LLM provider keys for integrations that read os.environ
+    env_keys = {
+        "GROQ_API_KEY": settings.groq_api_key,
+        "NVIDIA_NIM_API_KEY": settings.nvidia_nim_api_key,
+        "NVIDIA_API_KEY": settings.nvidia_nim_api_key,
+        "MISTRAL_API_KEY": settings.mistral_api_key,
+    }
+    for env_name, value in env_keys.items():
+        if value:
+            os.environ.setdefault(env_name, value)
 
     if settings.langsmith_api_key:
         os.environ.setdefault("LANGSMITH_API_KEY", settings.langsmith_api_key)

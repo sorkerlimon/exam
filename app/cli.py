@@ -39,6 +39,16 @@ def cmd_ingest(args) -> int:
     return 0
 
 
+def cmd_chat(args) -> int:
+    from app.guardrails.chat import chat
+
+    result = chat(args.message)
+    # NeMo returns {"content": ..., ...} or event list depending on version
+    content = result.get("content") if isinstance(result, dict) else str(result)
+    print(content)
+    return 0
+
+
 def cmd_query(args) -> int:
     from app.rag.qa import answer_question
 
@@ -72,6 +82,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_query.add_argument("--no-trace", action="store_true")
     p_query.set_defaults(func=cmd_query)
 
+    p_chat = sub.add_parser("chat", help="Ask the guarded chatbot (NeMo rails)")
+    p_chat.add_argument("message", help="User message")
+    p_chat.add_argument("--no-trace", action="store_true")
+    p_chat.set_defaults(func=cmd_chat)
+
     return parser
 
 
@@ -81,7 +96,7 @@ def main() -> int:
 
     # backward compat: `extract <image>` with no subcommand
     argv = sys.argv[1:]
-    known = {"extract", "ingest", "query", "-h", "--help"}
+    known = {"extract", "ingest", "query", "chat", "-h", "--help"}
     if argv and argv[0] not in known and not argv[0].startswith("-"):
         argv = ["extract", *argv]
 
