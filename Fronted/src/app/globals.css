@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #1a2744;
+  --ink-soft: #3d4f6f;
+  --paper: #f3f6f9;
+  --paper-deep: #e4ebf2;
+  --board: #fafbfd;
+  --line: #c5d0de;
+  --accent: #c45c26;
+  --accent-deep: #9a3f14;
+  --mint: #d7ebe3;
+  --success: #1f6b4a;
+  --shadow: 0 1px 0 rgba(26, 39, 68, 0.06);
+  --background: var(--paper);
+  --foreground: var(--ink);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-board: var(--board);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-mint: var(--mint);
+  --color-success: var(--success);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --font-bengali: var(--font-bengali);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), var(--font-bengali), sans-serif;
+}
+
+/* Soft exam-desk atmosphere */
+.app-shell {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 90% 60% at 10% -10%, var(--mint) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, #dfe8f4 0%, transparent 50%),
+    linear-gradient(180deg, #eef3f7 0%, var(--paper) 42%, #e8eef5 100%);
+}
+
+.paper-grid {
+  background-image:
+    linear-gradient(rgba(26, 39, 68, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26, 39, 68, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes board-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes question-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.animate-board-in {
+  animation: board-in 0.55s ease-out both;
+}
+
+.animate-question-in {
+  animation: question-in 0.4s ease-out both;
+}
+
+.generating-dot {
+  animation: pulse-soft 1s ease-in-out infinite;
+}
