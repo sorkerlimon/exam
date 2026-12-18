@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     # CDC / incremental ingest manifest (sha256 of each image)
     ingest_manifest_path: str = "data/ingest_manifest.json"
 
+    # Frontend session + exam-set pool
+    session_store_path: str = "data/exam_sessions.json"
+    exam_pool_max_per_scope: int = 10
+
 
 @lru_cache
 def get_settings() -> Settings:

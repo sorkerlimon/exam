@@ -1,5 +1,9 @@
 cd D:\Exam
 
+# 0. API server (frontend connects here)
+uv run uvicorn app.api.main:app --reload --port 8000
+# Frontend: cd Fronted && npm run dev  -> http://localhost:3000
+
 # 1. unit tests
 uv run python -m pytest tests/ -q
 
@@ -17,9 +21,13 @@ uv run exam ingest images\ssc\bangla1st\ch1 --no-trace
 # force full rebuild of that folder
 uv run exam ingest images\ssc\bangla1st\ch1 --full --no-trace
 
-# 4. scoped query — "question dew" auto-uses skill skills/ssc_bangla_literature_v1.yaml
-#    (মূলভাব → চরিত্র → অনুধাবন → প্রয়োগ → উচ্চতর দক্ষতা → সাহিত্যিক জ্ঞান)
+# 4. scoped query — format-aware skills
+#    default "question dew" -> ssc_bangla_literature_v1 (৬ ধরন)
 uv run exam query "ssc first chapter theke amake question dew" --no-trace
+#    সৃজনশীল (উদ্দীপক + ক খ গ ঘ)
+uv run exam query "ssc chapter 1 theke ekta srijonsil question dew" --no-trace
+#    MCQ
+uv run exam query "ssc chapter 1 theke 4 ta mcq dew" --no-trace
 uv run exam query "ঈশ্বরচন্দ্র বিদ্যাসাগর কোথায় জন্মগ্রহণ করেন?" --board ssc --subject bangla1st --chapter ch1 --no-trace
 
 # Add another book later: create skills/<id>.yaml + bind in skills/registry.yaml

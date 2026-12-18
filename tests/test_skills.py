@@ -34,3 +34,14 @@ def test_skill_prompt_includes_six_types():
 def test_default_skill_when_scope_empty():
     skill = resolve_skill(Scope())
     assert skill.id == "ssc_bangla_literature_v1"
+
+
+def test_explicit_srijonshil_skill():
+    skill = resolve_skill(
+        Scope(board="ssc", chapter="ch1"),
+        skill_id="ssc_bangla_srijonshil_v1",
+    )
+    assert skill.id == "ssc_bangla_srijonshil_v1"
+    prompt = skill.build_system_prompt(count=1)
+    assert "সৃজনশীল" in prompt
+    assert "ক" in prompt and "ঘ" in prompt

@@ -95,7 +95,7 @@ _REPHRASE_HINT = re.compile(
 _GENERATE_HINT = re.compile(
     r"(question\s*dew|প্রশ্ন\s*দাও|প্রশ্ন\s*তৈরি|make\s+questions|"
     r"give\s+me\s+\d*\s*questions|৬\s*টা\s*প্রশ্ন|6\s*ta\s*question|"
-    r"exam\s+questions)",
+    r"exam\s+questions|srijonsil|srijonshil|সৃজনশীল|\bmcq\b)",
     re.IGNORECASE,
 )
 

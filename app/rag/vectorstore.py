@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 QDRANT_NS = uuid.UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")  # URL namespace
 
-_KEYWORD_FIELDS = ("board", "subject", "chapter", "page_id", "intent")
+_KEYWORD_FIELDS = ("board", "subject", "chapter", "page_id", "intent", "skill_id")
 
 
 @lru_cache(maxsize=1)

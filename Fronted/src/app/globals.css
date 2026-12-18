@@ -99,3 +99,124 @@ body {
 .generating-dot {
   animation: pulse-soft 1s ease-in-out infinite;
 }
+
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.gen-orbit {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  animation: orbit-spin 2.4s linear infinite;
+}
+
+.gen-orbit-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.gen-orbit-dot:nth-child(1) {
+  transform: rotate(0deg) translateY(-26px);
+  opacity: 1;
+}
+
+.gen-orbit-dot:nth-child(2) {
+  transform: rotate(120deg) translateY(-26px);
+  opacity: 0.65;
+  background: var(--ink);
+}
+
+.gen-orbit-dot:nth-child(3) {
+  transform: rotate(240deg) translateY(-26px);
+  opacity: 0.4;
+  background: var(--success);
+}
+
+.gen-progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--paper-deep);
+}
+
+.gen-progress-bar {
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--ink));
+  animation: progress-slide 1.4s ease-in-out infinite;
+}
+
+.exam-sheet {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, white 88%, var(--paper));
+  overflow: hidden;
+}
+
+.exam-sheet-col {
+  padding: 1rem 1rem 0.75rem;
+  min-width: 0;
+}
+
+.exam-sheet-divider {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .exam-sheet {
+    grid-template-columns: 1fr 1px 1fr;
+  }
+
+  .exam-sheet-divider {
+    display: block;
+    width: 1px;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--line) 8%,
+      var(--line) 92%,
+      transparent
+    );
+  }
+
+  .exam-sheet-col {
+    padding: 1.1rem 1.15rem 0.9rem;
+  }
+}
+
+@keyframes voice-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+.voice-pulse {
+  animation: voice-pulse 1.2s ease-out infinite;
+}

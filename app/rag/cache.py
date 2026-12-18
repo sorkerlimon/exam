@@ -24,16 +24,33 @@ logger = logging.getLogger(__name__)
 CACHE_NS = uuid.UUID("6ba7b811-9dad-11d1-80b4-00c04fd430c8")
 
 
-def _cache_point_id(question: str, intent: str, scope: Scope) -> str:
+def _cache_point_id(
+    question: str,
+    intent: str,
+    scope: Scope,
+    skill_id: str | None = None,
+) -> str:
     parts = scope.cache_key_parts()
-    key = f"{intent}|{parts.get('board','')}|{parts.get('subject','')}|{parts.get('chapter','')}|{question.strip().lower()}"
+    key = (
+        f"{intent}|{skill_id or ''}|"
+        f"{parts.get('board','')}|{parts.get('subject','')}|{parts.get('chapter','')}|"
+        f"{question.strip().lower()}"
+    )
     return str(uuid.uuid5(CACHE_NS, key))
 
 
-def _scope_filter(scope: Scope, intent: str) -> qm.Filter:
+def _scope_filter(
+    scope: Scope,
+    intent: str,
+    skill_id: str | None = None,
+) -> qm.Filter:
     must: list[qm.Condition] = [
         qm.FieldCondition(key="intent", match=qm.MatchValue(value=intent)),
     ]
+    if skill_id:
+        must.append(
+            qm.FieldCondition(key="skill_id", match=qm.MatchValue(value=skill_id))
+        )
     for key, value in scope.cache_key_parts().items():
         must.append(qm.FieldCondition(key=key, match=qm.MatchValue(value=value)))
     return qm.Filter(must=must)
@@ -45,8 +62,9 @@ def lookup(
     *,
     intent: str,
     scope: Scope | None = None,
+    skill_id: str | None = None,
 ) -> CacheEntry | None:
-    """Return a cache hit when similarity >= threshold within scope+intent."""
+    """Return a cache hit when similarity >= threshold within scope+intent+skill."""
     settings = get_settings()
     if not settings.cache_enabled:
         return None
@@ -59,7 +77,7 @@ def lookup(
     response = client.query_points(
         collection_name=settings.cache_collection,
         query=vector,
-        query_filter=_scope_filter(scope, intent),
+        query_filter=_scope_filter(scope, intent, skill_id=skill_id),
         limit=1,
         with_payload=True,
     )
@@ -157,6 +175,7 @@ def store(
     scope: Scope | None = None,
     citations: list[str] | None = None,
     model: str | None = None,
+    skill_id: str | None = None,
 ) -> None:
     """Upsert an answer into the semantic cache."""
     settings = get_settings()
@@ -167,7 +186,7 @@ def store(
     vectorstore.ensure_cache_collection(embedder.embedding_dim())
     client = vectorstore.get_client()
     vector = embedder.embed_query(question)
-    point_id = _cache_point_id(question, intent, scope)
+    point_id = _cache_point_id(question, intent, scope, skill_id=skill_id)
     parts = scope.cache_key_parts()
 
     client.upsert(
@@ -180,6 +199,7 @@ def store(
                     "question": question,
                     "answer": answer,
                     "intent": intent,
+                    "skill_id": skill_id,
                     "citations": citations or [],
                     "model": model,
                     "board": parts.get("board"),
@@ -191,8 +211,9 @@ def store(
         ],
     )
     logger.info(
-        "cache store intent=%s scope=%s q=%r",
+        "cache store intent=%s skill=%s scope=%s q=%r",
         intent,
+        skill_id,
         parts,
         question[:80],
     )

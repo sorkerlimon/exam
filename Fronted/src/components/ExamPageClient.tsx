@@ -45,6 +45,9 @@ export default function ExamPageClient() {
 
   return (
     <ExamBoard
+      classId={classId}
+      subjectId={subjectId}
+      chapterId={chapterId}
       classLabel={klass!.label}
       subjectLabel={subject!.label}
       chapterLabel={chapter!.label}

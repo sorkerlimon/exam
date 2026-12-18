@@ -17,6 +17,7 @@ from app.rag.intents import (
     cache_intent_for,
     classify_intent,
 )
+from app.rag.question_format import detect_question_format
 from app.rag.retriever import format_context, retrieve
 from app.rag.schemas import QAResult
 from app.rag.scope import resolve_scope
@@ -75,7 +76,7 @@ def answer_question(
 ) -> QAResult:
     """Scoped RAG QA with semantic cache.
 
-    Flow: intent -> scope -> skill (if generate) -> cache lookup
+    Flow: intent -> scope -> format/skill -> cache lookup
        -> retrieve(filter) -> LLM -> cache store
     """
     settings = get_settings()
@@ -84,18 +85,21 @@ def answer_question(
         question, board=board, subject=subject, chapter=chapter
     )
     store_intent = cache_intent_for(intent)
+    q_format = detect_question_format(question)
 
     skill = None
     skill_id = None
     if intent in {"generate_questions", "rephrase_or_more"}:
-        skill = resolve_skill(scope)
+        skill = resolve_skill(scope, skill_id=q_format.skill_id_override)
         skill_id = skill.id
 
     logger.info(
-        "qa: intent=%s(%.2f) scope=%s skill=%s bypass=%s q=%r",
+        "qa: intent=%s(%.2f) scope=%s format=%s count=%s skill=%s bypass=%s q=%r",
         intent,
         intent_confidence,
         scope.cache_key_parts(),
+        q_format.format_id,
+        q_format.count,
         skill_id,
         bypass_cache,
         question[:80],
@@ -112,10 +116,14 @@ def answer_question(
             skill_id=skill_id,
         )
 
-    # Semantic cache: same pattern + same scope -> reuse (skip for rephrase)
     skip_cache = bypass_cache or intent == "rephrase_or_more"
     if not skip_cache:
-        hit = query_cache.lookup(question, intent=store_intent, scope=scope)
+        hit = query_cache.lookup(
+            question,
+            intent=store_intent,
+            scope=scope,
+            skill_id=skill_id,
+        )
         if hit is not None:
             return QAResult(
                 question=question,
@@ -129,7 +137,6 @@ def answer_question(
                 skill_id=skill_id,
             )
 
-    # Retrieve only from scoped chapter pages when scope is known
     retrieve_k = top_k
     if retrieve_k is None and intent in {"generate_questions", "rephrase_or_more"}:
         retrieve_k = max(settings.rag_top_k, 12)
@@ -152,14 +159,20 @@ def answer_question(
 
     context = format_context(chunks)
     if skill is not None:
-        n = len(skill.question_types)
-        system = skill.build_system_prompt()
+        system = skill.build_system_prompt(count=q_format.count)
+        count_note = (
+            f"Requested count: {q_format.count}\n"
+            if q_format.count is not None
+            else ""
+        )
         user_prompt = (
             f"Curriculum scope: {scope.cache_key_parts() or 'unspecified'}\n"
-            f"Skill: {skill.id} ({skill.name})\n\n"
+            f"Skill: {skill.id} ({skill.name})\n"
+            f"Format: {q_format.format_id}\n"
+            f"{count_note}\n"
             f"Context passages:\n\n{context}\n\n"
             f"User request: {question}\n\n"
-            f"Create the {n} questions now following the skill pattern."
+            "Create the questions now following the skill pattern exactly."
         )
     else:
         system = SYSTEM_PROMPT
@@ -185,6 +198,7 @@ def answer_question(
         scope=scope,
         citations=citation_labels,
         model=model,
+        skill_id=skill_id,
     )
 
     return QAResult(
