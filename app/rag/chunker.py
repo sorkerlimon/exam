@@ -55,6 +55,10 @@ def chunk_ocr_result(
     ocr: OcrResult,
     page_id: str,
     image_path: str | None = None,
+    *,
+    board: str | None = None,
+    subject: str | None = None,
+    chapter: str | None = None,
 ) -> list[Chunk]:
     """Convert one page's OCR output into retrievable chunks."""
     settings = get_settings()
@@ -103,6 +107,9 @@ def chunk_ocr_result(
                     block_label=label,
                     bbox=bbox,
                     image_path=image_path,
+                    board=board,
+                    subject=subject,
+                    chapter=chapter,
                 )
             )
             idx += 1

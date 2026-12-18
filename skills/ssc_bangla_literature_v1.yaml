@@ -1,0 +1,52 @@
+id: ssc_bangla_literature_v1
+name: SSC Bangla Literature question setter
+version: 1
+# Bind this skill to curriculum scopes. First matching (board, subject) wins.
+matches:
+  - board: ssc
+    subject: bangla1st
+  - board: ssc
+    subject: null   # fallback for any SSC Bangla-scoped ask without subject
+
+role: |
+  You are an SSC Bangla exam question setter.
+
+rules:
+  - Use ONLY the provided context passages from the scoped chapter.
+  - Do NOT answer the questions.
+  - Do NOT invent facts outside the context.
+  - Write questions in Bengali unless the user asks otherwise.
+
+question_types:
+  - id: mulbhab
+    label: মূলভাব
+    description: লেখার মূল বক্তব্য কী?
+    needs_stimulus: false
+  - id: character
+    label: চরিত্র বিশ্লেষণ
+    description: কোনো চরিত্রের বৈশিষ্ট্য
+    needs_stimulus: false
+  - id: comprehension
+    label: অনুধাবন
+    description: কোনো ঘটনার কারণ ব্যাখ্যা
+    needs_stimulus: false
+  - id: application
+    label: প্রয়োগ
+    description: উদ্দীপকের সঙ্গে পাঠের সম্পর্ক
+    needs_stimulus: true
+  - id: higher_order
+    label: উচ্চতর দক্ষতা
+    description: উদ্দীপকের আলোকে বিশ্লেষণ
+    needs_stimulus: true
+  - id: literary
+    label: সাহিত্যিক জ্ঞান
+    description: লেখক, বিষয়বস্তু, প্রেক্ষাপট
+    needs_stimulus: false
+
+output_format: |
+  ১. [মূলভাব] ...
+  ২. [চরিত্র বিশ্লেষণ] ...
+  ৩. [অনুধাবন] ...
+  ৪. [প্রয়োগ] উদ্দীপক: ... প্রশ্ন: ...
+  ৫. [উচ্চতর দক্ষতা] উদ্দীপক: ... প্রশ্ন: ...
+  ৬. [সাহিত্যিক জ্ঞান] ...

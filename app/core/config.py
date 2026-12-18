@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     chunk_target_chars: int = 1500
     chunk_overlap_chars: int = 200
     rag_top_k: int = 5
+    rag_max_tokens: int = 800  # keep under Groq OTPM (1000) for qwen3.8 free tier
 
     # LLM pricing for cost tracking ($ per 1M tokens). 0 = free tier.
     llm_input_price_per_mtok: float = 0.0
@@ -52,6 +53,9 @@ class Settings(BaseSettings):
     cache_enabled: bool = True
     cache_threshold: float = 0.92  # min similarity to serve cached answer
     cache_collection: str = "query_cache"
+
+    # CDC / incremental ingest manifest (sha256 of each image)
+    ingest_manifest_path: str = "data/ingest_manifest.json"
 
 
 @lru_cache

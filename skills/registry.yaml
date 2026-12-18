@@ -1,0 +1,9 @@
+# Default skill when no board/subject match is found.
+default_skill: ssc_bangla_literature_v1
+
+# Explicit scope → skill map (optional overrides; file matches[] also apply).
+# Add new books here, e.g.:
+# - board: hsc
+#   subject: english
+#   skill: hsc_english_v1
+bindings: []

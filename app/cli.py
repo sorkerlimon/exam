@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 
 from app.core.config import get_settings
 from app.core.logging import setup_logging
@@ -26,7 +27,34 @@ def cmd_extract(args) -> int:
     from app.extraction.pipeline import extract_from_image
 
     settings = get_settings()
-    result = extract_from_image(args.image, settings=settings)
+    input_path = Path(args.image)
+
+    if input_path.is_dir():
+        image_paths = sorted(
+            path
+            for path in input_path.iterdir()
+            if path.is_file() and path.suffix.lower() in {
+                ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"
+            }
+        )
+        if not image_paths:
+            raise ValueError(f"No supported image files found in folder: {input_path}")
+
+        results = []
+        for index, image_path in enumerate(image_paths, start=1):
+            print(f"\n=== Image {index}/{len(image_paths)}: {image_path.name} ===")
+            result = extract_from_image(image_path, settings=settings)
+            results.append(
+                {
+                    "image": str(image_path),
+                    "result": result.model_dump(mode="json"),
+                }
+            )
+
+        _print_json(results, pretty=args.pretty)
+        return 0 if all(item["result"]["source"] != "failed" for item in results) else 2
+
+    result = extract_from_image(input_path, settings=settings)
     _print_json(result.model_dump(mode="json"), pretty=args.pretty)
     return 0 if result.source != "failed" else 2
 
@@ -34,7 +62,7 @@ def cmd_extract(args) -> int:
 def cmd_ingest(args) -> int:
     from app.rag.ingestion import ingest_folder
 
-    summary = ingest_folder(args.folder)
+    summary = ingest_folder(args.folder, full=args.full)
     _print_json(summary, pretty=True)
     return 0
 
@@ -52,7 +80,14 @@ def cmd_chat(args) -> int:
 def cmd_query(args) -> int:
     from app.rag.qa import answer_question
 
-    result = answer_question(args.question, top_k=args.top_k)
+    result = answer_question(
+        args.question,
+        top_k=args.top_k,
+        board=args.board,
+        subject=args.subject,
+        chapter=args.chapter,
+        bypass_cache=args.no_cache,
+    )
     _print_json(result.model_dump(mode="json"), pretty=True)
     return 0
 
@@ -71,14 +106,34 @@ def build_parser() -> argparse.ArgumentParser:
     p_extract.add_argument("-v", "--verbose", action="store_true")
     p_extract.set_defaults(func=cmd_extract)
 
-    p_ingest = sub.add_parser("ingest", help="Ingest a folder of images into RAG")
+    p_ingest = sub.add_parser(
+        "ingest",
+        help="Ingest a folder of images into RAG (CDC: only new/changed/deleted)",
+    )
     p_ingest.add_argument("folder", help="Folder containing images")
+    p_ingest.add_argument(
+        "--full",
+        action="store_true",
+        help="Re-ingest every image (ignore CDC unchanged skips)",
+    )
     p_ingest.add_argument("--no-trace", action="store_true")
     p_ingest.set_defaults(func=cmd_ingest)
 
     p_query = sub.add_parser("query", help="Ask a question over ingested pages")
     p_query.add_argument("question", help="Question in Bengali or English")
     p_query.add_argument("--top-k", type=int, default=None)
+    p_query.add_argument("--board", default=None, help="Scope filter, e.g. ssc")
+    p_query.add_argument(
+        "--subject", default=None, help="Scope filter, e.g. bangla1st"
+    )
+    p_query.add_argument(
+        "--chapter", default=None, help="Scope filter, e.g. ch1 or 1"
+    )
+    p_query.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Skip semantic cache lookup (still stores a new entry)",
+    )
     p_query.add_argument("--no-trace", action="store_true")
     p_query.set_defaults(func=cmd_query)
 
@@ -134,6 +189,10 @@ def main_extract() -> int:
     pretty = "--pretty" in sys.argv
     image = next(a for a in sys.argv[1:] if not a.startswith("-"))
     try:
+        if Path(image).is_dir():
+            return cmd_extract(
+                argparse.Namespace(image=image, pretty=pretty)
+            )
         result = extract_from_image(image, settings=get_settings())
     except Exception as exc:  # noqa: BLE001
         print(json.dumps({"error": str(exc)}), file=sys.stderr)

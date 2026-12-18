@@ -9,12 +9,24 @@ uv run extract images\page_0010.png --pretty
 uv run extract images\page_0013.png --pretty
 uv run extract images\page_0085.png --pretty
 
+# Extract every supported image in a folder (sorted by filename)
+uv run extract images\ssc\bangla1st\ch1 --pretty
 
-# Put more page_*.png files in images\ first for a real test
-uv run exam ingest images --no-trace
+# 3. ingest chapter (CDC: only new/changed/deleted pages; stores scope metadata)
+uv run exam ingest images\ssc\bangla1st\ch1 --no-trace
+# force full rebuild of that folder
+uv run exam ingest images\ssc\bangla1st\ch1 --full --no-trace
 
-# 3. RAG query — traced this time (check LangSmith after)
-uv run exam query "বাঘ কেন ভয় পেয়েছিল?"
+# 4. scoped query — "question dew" auto-uses skill skills/ssc_bangla_literature_v1.yaml
+#    (মূলভাব → চরিত্র → অনুধাবন → প্রয়োগ → উচ্চতর দক্ষতা → সাহিত্যিক জ্ঞান)
+uv run exam query "ssc first chapter theke amake question dew" --no-trace
+uv run exam query "ঈশ্বরচন্দ্র বিদ্যাসাগর কোথায় জন্মগ্রহণ করেন?" --board ssc --subject bangla1st --chapter ch1 --no-trace
 
-# 4. untraced version for comparison
-uv run exam query "খরগোশ কী brochures" --no-trace
+# Add another book later: create skills/<id>.yaml + bind in skills/registry.yaml
+
+# 5. semantic cache: same pattern -> cache_hit=true (no LLM)
+uv run exam query "ssc first chapter theke amake 6 ta question dew" --no-trace
+
+# 6. force new questions (bypass cache / "onno vabe") then store new entry
+uv run exam query "same chapter theke onno vabe 6 ta question dew" --board ssc --subject bangla1st --chapter ch1 --no-trace
+uv run exam query "..." --no-cache --board ssc --subject bangla1st --chapter ch1 --no-trace
